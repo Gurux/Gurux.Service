@@ -569,7 +569,7 @@ FLUSH PRIVILEGES;
             //char, varchar, text, longtext
             if (maxLength == 0)
             {
-                return "TEXT";
+                return "LONGTEXT";
             }
             else
             {

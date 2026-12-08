@@ -1400,6 +1400,18 @@ namespace Gurux.Service.Orm
                 connection, transaction, eventHandler, query, 0, 0).ToArray();
         }
 
+        /// <summary>Reads a database column's CLR type and its bounded or unbounded capacity.</summary>
+        /// <param name="sender">Source supplied to SQL execution notifications.</param>
+        /// <param name="tableName">Database table whose column metadata is read.</param>
+        /// <param name="columnName">Database column whose metadata is read.</param>
+        /// <param name="connection">Open connection used to read the metadata.</param>
+        /// <param name="transaction">Optional transaction shared with the schema operation.</param>
+        /// <param name="eventHandler">Optional listener notified when the metadata query executes.</param>
+        /// <param name="len">Column capacity, or zero when absent or larger than the bounded length range.</param>
+        /// <param name="databaseType">Provider type name, including any explicit precision.</param>
+        /// <returns>The CLR type corresponding to the provider's column definition.</returns>
+        /// <exception cref="GXDatabaseException">The metadata query or conversion fails.</exception>
+        /// <exception cref="ArgumentException">The column metadata is missing or its type is unsupported.</exception>
         internal Type GetColumnType(
             object sender,
             string tableName,
@@ -1441,14 +1453,14 @@ namespace Gurux.Service.Orm
                                 object tmp = reader.GetValue(1);
                                 if (tmp != null && !(tmp is DBNull))
                                 {
-                                    len = Convert.ToInt32(tmp);
+                                    len = GetSchemaColumnLength(tmp);
                                 }
                                 if (len < 1 && reader.FieldCount > 2)
                                 {
                                     tmp = reader.GetValue(2);
                                     if (tmp != null && !(tmp is DBNull))
                                     {
-                                        len = Convert.ToInt32(tmp);
+                                        len = GetSchemaColumnLength(tmp);
                                     }
                                 }
                                 break;
@@ -1490,6 +1502,20 @@ namespace Gurux.Service.Orm
                 throw new ArgumentException("Invalid data type: " + str);
             }
             return type;
+        }
+
+        /// <summary>Preserves bounded column capacities and represents larger LOB capacities as unbounded.</summary>
+        /// <param name="value">Non-null numeric column capacity returned by the database provider.</param>
+        /// <returns>The reported capacity when it fits in an integer, or zero for larger capacities.</returns>
+        /// <exception cref="OverflowException">The capacity is outside the supported numeric range.</exception>
+        /// <exception cref="FormatException">The provider value is not a numeric capacity.</exception>
+        /// <exception cref="InvalidCastException">The provider value cannot be converted to a capacity.</exception>
+        private static int GetSchemaColumnLength(object value)
+        {
+            // MySQL and MariaDB report LONGTEXT capacities as 4,294,967,295.
+            // Zero is the existing ORM representation for an unbounded column.
+            long length = Convert.ToInt64(value, System.Globalization.CultureInfo.InvariantCulture);
+            return length > int.MaxValue ? 0 : checked((int)length);
         }
 
         internal static string UnescapeIdentifier(string value)
