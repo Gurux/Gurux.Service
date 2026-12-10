@@ -773,7 +773,7 @@ namespace Gurux.Service.Orm.Internal
                 {
                     string literal = ConvertToString(args.Settings, TargetType.Value, null,
                         character.ToString(), null);
-                    if (args.Settings.Type == DatabaseType.MSSQL)
+                    if (args.Settings.Type == DatabaseType.MSSQL && !literal.StartsWith("N'", StringComparison.Ordinal))
                     {
                         literal = "N" + literal;
                     }
