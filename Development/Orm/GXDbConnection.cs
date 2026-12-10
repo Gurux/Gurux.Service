@@ -1411,11 +1411,6 @@ namespace Gurux.Service.Orm
             {
                 return default(T);
             }
-            if (typeof(T) == typeof(string) && list[0] is string str)
-            {
-                str = str.Replace(@"\\", @"\");
-                return (T)(object)str;
-            }
             return list[0];
         }
 

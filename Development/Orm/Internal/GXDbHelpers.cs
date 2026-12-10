@@ -721,7 +721,7 @@ namespace Gurux.Service.Orm.Internal
                         return null;
                     }
                     tmp = tmp.ToUpper();
-                    if (tmp[0] != '\'')
+                    if (tmp[0] != '\'' && !tmp.StartsWith("N'", StringComparison.Ordinal))
                     {
                         tmp = "'" + tmp + "'";
                     }
@@ -850,9 +850,16 @@ namespace Gurux.Service.Orm.Internal
         {
             args.Expression = mce.Object;
             GetMembers(args);
+            int literalStart = args.Output.Length + pre.IndexOf('\'');
             args.Output.Append(pre);
+            int valueStart = args.Output.Length;
             args.Expression = mce.Arguments[0];
             GetMembers(args, TargetType.Value | TargetType.Plain);
+            if (args.Settings.Type == DatabaseType.MSSQL &&
+                args.Output.ToString(valueStart, args.Output.Length - valueStart).Any(character => character > 127))
+            {
+                args.Output.Insert(literalStart, 'N');
+            }
             args.Output.Append(post);
             return null;
         }

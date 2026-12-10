@@ -798,12 +798,7 @@ namespace Gurux.Service.Orm.Settings
                 }
                 if (type == typeof(string))
                 {
-                    //Escape ' and \ characters.
-                    str = str.Replace(@"\\", @"\");
-                    if (!string.IsNullOrEmpty(DataQuotaReplacement))
-                    {
-                        str = str.Replace(DataQuotaReplacement, "'");
-                    }
+                    // Providers already return application text, not SQL literal syntax.
                     return str;
                 }
                 if (type == typeof(DateOnly))
@@ -869,8 +864,11 @@ namespace Gurux.Service.Orm.Settings
             }
             if (value is string str)
             {
-                //Escape ' and \ characters.
-                str = str.Replace(@"\", @"\\");
+                // Only MySQL and MariaDB consume backslashes in ordinary SQL string literals.
+                if (Type == DatabaseType.MySQL || Type == DatabaseType.MariaDB)
+                {
+                    str = str.Replace(@"\", @"\\");
+                }
                 if (!string.IsNullOrEmpty(DataQuotaReplacement))
                 {
                     str = str.Replace("'", DataQuotaReplacement);

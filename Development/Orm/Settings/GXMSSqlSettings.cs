@@ -844,9 +844,14 @@ END");
         /// ISO 8601 format with milliseconds. 
         /// </summary>
         private const string DateTimeFormat = "yyyy-MM-ddTHH:mm:ss";
+
         /// <inheritdoc/>
         internal override string? ConvertToString(object? value, ConvertOption options)
         {
+            if (value is string text && options.HasFlag(ConvertOption.Quete) && text.Any(character => character > 127))
+            {
+                return "N" + base.ConvertToString(value, options);
+            }
             if (value is DateTime dt)
             {
                 if (dt == DateTime.MinValue)

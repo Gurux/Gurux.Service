@@ -27,11 +27,23 @@
     </PropertyGroup>
     <ItemGroup>
         <PackageReference Include="Gurux.Service.Common" Version="3.0.2611.501" />
-        <PackageReference Include="System.Data.Odbc" Version="10.0.14" Condition="'$(TargetFramework)' == 'net9.0'" />
-        <PackageReference Include="System.Data.Odbc" Version="11.0.0" Condition="'$(TargetFramework)' != 'net9.0'" />
-        <PackageReference Include="System.Data.SqlClient" Version="4.9.1" />
     </ItemGroup>
 
+    <!-- ASP.NET versions are managed per target framework. Exclude them from NuGet
+         Update All, which otherwise attempts to apply the .NET 11 version to .NET 10.
+         Update these explicit versions here when upgrading each target framework. -->
+    <ItemGroup Condition="'$(TargetFramework)' == 'net11.0'">
+        <PackageReference Include="System.Data.Odbc" Version="11.0.1" IsImplicitlyDefined="true" />
+        <PackageReference Include="System.Data.SqlClient" Version="4.9.1" />
+    </ItemGroup>
+    <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
+        <PackageReference Include="System.Data.Odbc" Version="11.0.1" IsImplicitlyDefined="true"/>
+        <PackageReference Include="System.Data.SqlClient" Version="4.9.1" />
+    </ItemGroup>
+    <ItemGroup Condition="'$(TargetFramework)' == 'net9.0'">
+        <PackageReference Include="System.Data.Odbc" Version="10.0.14" IsImplicitlyDefined="true"/>
+        <PackageReference Include="System.Data.SqlClient" Version="4.9.1" />
+    </ItemGroup>
     <ItemGroup>
         <None Include="..\gurux_service.png" Pack="true" PackagePath="\" />
         <None Include="..\README.md" Link="README.md" Pack="true" PackagePath="\" />
