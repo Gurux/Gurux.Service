@@ -44,14 +44,6 @@ using System.Threading.Tasks;
 namespace Gurux.Service.Orm
 {
     /// <summary>
-    /// Event handler for column or table rename.
-    /// </summary>
-    /// <param name="target">Table or column</param>
-    /// <param name="oldName">Old name.</param>
-    /// <param name="newName">New name.</param>
-    public delegate void RenameEventHandler(object target, string oldName, string newName);
-
-    /// <summary>
     /// This class is used to communicate with database.
     /// </summary>
     public class GXDbConnection : IDisposable, IAsyncDisposable
@@ -107,7 +99,8 @@ namespace Gurux.Service.Orm
             _queryCache.Clear();
         }
 
-        private RenameEventHandler? rename;
+        /// <summary>Subscribers to schema rename notifications.</summary>
+        private RenameEventHandler? _rename;
 
         /// <summary>
         /// Used database.
@@ -175,11 +168,11 @@ namespace Gurux.Service.Orm
         {
             add
             {
-                rename += value;
+                _rename += value;
             }
             remove
             {
-                rename -= value;
+                _rename -= value;
             }
         }
 
@@ -836,6 +829,13 @@ namespace Gurux.Service.Orm
                 }
                 throw;
             }
+            finally
+            {
+                if (!tranactionOnProgress)
+                {
+                    transaction?.Dispose();
+                }
+            }
         }
 
         /// <summary>
@@ -902,6 +902,13 @@ namespace Gurux.Service.Orm
                     transaction?.Rollback();
                 }
                 throw;
+            }
+            finally
+            {
+                if (!tranactionOnProgress)
+                {
+                    transaction?.Dispose();
+                }
             }
         }
 
@@ -1498,6 +1505,13 @@ namespace Gurux.Service.Orm
                 }
                 throw;
             }
+            finally
+            {
+                if (autoTransaction)
+                {
+                    transaction?.Dispose();
+                }
+            }
             return rows;
         }
 
@@ -1595,6 +1609,13 @@ namespace Gurux.Service.Orm
                     transaction?.Rollback();
                 }
                 throw;
+            }
+            finally
+            {
+                if (autoTransaction)
+                {
+                    transaction?.Dispose();
+                }
             }
         }
 
@@ -1782,13 +1803,12 @@ namespace Gurux.Service.Orm
         }
 
         /// <summary>
-        /// Initiates disposal of the underlying database connection.
+        /// Releases the underlying database connection asynchronously.
         /// </summary>
-        /// <returns>A completed value task; the underlying asynchronous disposal is initiated but is not awaited by this implementation.</returns>
+        /// <returns>A task that completes when provider disposal finishes or propagates its failure.</returns>
         public ValueTask DisposeAsync()
         {
-            Connection.DisposeAsync();
-            return ValueTask.CompletedTask;
+            return Connection.DisposeAsync();
         }
     }
 }
