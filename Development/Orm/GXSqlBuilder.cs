@@ -202,6 +202,12 @@ namespace Gurux.Service.Orm
             }
             else if (Settings.Type == DatabaseType.Oracle)
             {
+                // Extended Oracle installations may already store long national strings in NVARCHAR2.
+                if (string.Equals(type, "NCLOB", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(type, "NVARCHAR2", StringComparison.OrdinalIgnoreCase))
+                {
+                    return typeof(string);
+                }
                 if (string.Equals(type, "RAW", StringComparison.OrdinalIgnoreCase) && len != 16)
                 {
                     //Oracle uses RAW for binary data.
@@ -354,7 +360,8 @@ namespace Gurux.Service.Orm
             throw new Exception("Unsupported type: " + type);
         }
 
-        static private readonly Dictionary<Type, Dictionary<string, GXSerializedItem>> SerializedObjects = new Dictionary<Type, Dictionary<string, GXSerializedItem>>();
+        /// <summary>Caches mapped members and relationships by model type.</summary>
+        private static readonly Dictionary<Type, Dictionary<string, GXSerializedItem>> _serializedObjects = new Dictionary<Type, Dictionary<string, GXSerializedItem>>();
 
         /// <summary>
         /// DB settings.
@@ -1553,17 +1560,17 @@ namespace Gurux.Service.Orm
             }
 
             Dictionary<string, GXSerializedItem> properties;
-            lock (SerializedObjects)
+            lock (_serializedObjects)
             {
-                if (SerializedObjects.ContainsKey(type))
+                if (_serializedObjects.ContainsKey(type))
                 {
-                    properties = SerializedObjects[type];
+                    properties = _serializedObjects[type];
                 }
                 else
                 {
                     properties = GXInternal.GetValues(type, false, UpdateAttributes) as Dictionary<string, GXSerializedItem>
                         ?? throw new InvalidOperationException("Serialized property metadata could not be created.");
-                    SerializedObjects[type] = properties;
+                    _serializedObjects[type] = properties;
                     foreach (var it in properties)
                     {
                         //Check is this ForeignKey if not set.

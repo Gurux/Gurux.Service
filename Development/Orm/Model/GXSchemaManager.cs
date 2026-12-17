@@ -3914,6 +3914,10 @@ namespace Gurux.Service.Orm.Model
             };
         }
 
+        /// <summary>Reads provider index keys in ordinal order, including expression metadata.</summary>
+        /// <param name="schema">Table description that receives the mapped keys.</param>
+        /// <param name="connection">Open metadata connection.</param>
+        /// <param name="transaction">Optional schema transaction.</param>
         private void GetTableIndexes(GXTableSchema schema, IDbConnection connection, IDbTransaction? transaction)
         {
             string query = Builder.Settings.TableIndexesQuery(Builder.Database, schema.Name);
@@ -3925,6 +3929,11 @@ namespace Gurux.Service.Orm.Model
                     com.Transaction = transaction;
                     com.CommandType = CommandType.Text;
                     com.CommandText = query;
+                    if (Builder.Settings.Type == DatabaseType.Oracle)
+                    {
+                        // USER_IND_EXPRESSIONS exposes the timestamp key expression as a LONG.
+                        SetInitialLongFetchSize(com);
+                    }
                     using (IDataReader reader = com.ExecuteReader())
                     {
                         while (reader.Read())

@@ -465,8 +465,10 @@ WHERE c.CONSTRAINT_TYPE = 'P'
        ? "SYS_CONTEXT('USERENV', 'CURRENT_SCHEMA')"
        : $"UPPER('{schema}')";
 
-            return $@"SELECT DATA_DEFAULT FROM ALL_TAB_COLUMNS
-WHERE OWNER = {owner} AND TABLE_NAME = UPPER('{tableName}') AND COLUMN_NAME = UPPER('{columnName}')";
+            // Oracle stores virtual column expressions in DATA_DEFAULT, not a scalar default.
+            return $@"SELECT DATA_DEFAULT FROM ALL_TAB_COLS
+WHERE OWNER = {owner} AND TABLE_NAME = UPPER('{tableName}') AND COLUMN_NAME = UPPER('{columnName}')
+  AND VIRTUAL_COLUMN = 'NO'";
         }
 
         /// <inheritdoc />
@@ -652,6 +654,11 @@ WHERE TABLE_NAME = '{tableName.ToUpperInvariant()}' AND UPPER(COLUMN_NAME) = '{c
             if (maxLength == 0)
             {
                 return "NVARCHAR2(2000)";
+            }
+            // With standard string sizes and AL16UTF16, 2000 national characters fill 4000 bytes.
+            if (maxLength > 2000)
+            {
+                return "NCLOB";
             }
             return "NVARCHAR2(" + maxLength.ToString() + ")";
 
@@ -881,7 +888,7 @@ WHERE TABLE_NAME = '{tableName.ToUpperInvariant()}' AND UPPER(COLUMN_NAME) = '{c
             }
             if (type == typeof(DateTime) && value is DateTime dt)
             {
-                if (dt == MaxValue)
+                if (dt == _maxValue)
                 {
                     return DateTime.MaxValue;
                 }
@@ -889,7 +896,7 @@ WHERE TABLE_NAME = '{tableName.ToUpperInvariant()}' AND UPPER(COLUMN_NAME) = '{c
             }
             if (type == typeof(DateTimeOffset) && value is DateTimeOffset dto)
             {
-                if (dto == MaxValue)
+                if (dto == _maxValue)
                 {
                     return DateTimeOffset.MaxValue;
                 }
@@ -902,7 +909,8 @@ WHERE TABLE_NAME = '{tableName.ToUpperInvariant()}' AND UPPER(COLUMN_NAME) = '{c
             return base.ChangeType(value, type);
         }
 
-        private readonly DateTime MaxValue = new DateTime(9999, 12, 31, 23, 59, 59, 000, DateTimeKind.Utc);
+        /// <summary>Oracle timestamp representing the maximum supported date at whole-second precision.</summary>
+        private readonly DateTime _maxValue = new DateTime(9999, 12, 31, 23, 59, 59, 000, DateTimeKind.Utc);
 
 
         /// <inheritdoc/>
@@ -1066,19 +1074,39 @@ AND UPPER(ic.COLUMN_NAME) = UPPER('{2}')", schema, tableName, columnName);
             return GetAutoIncrementQuery(schema, tableName, columnName);
         }
 
+        /// <inheritdoc/>
         public override string TableIndexesQuery(string schema, string tableName)
         {
-            return $@"SELECT i.INDEX_NAME, CASE WHEN i.UNIQUENESS = 'UNIQUE' THEN 1 ELSE 0 END, ic.COLUMN_NAME, ic.COLUMN_POSITION, ic.DESCEND
+            return $@"SELECT i.INDEX_NAME, CASE WHEN i.UNIQUENESS = 'UNIQUE' THEN 1 ELSE 0 END, ic.COLUMN_NAME, ic.COLUMN_POSITION, ic.DESCEND, e.COLUMN_EXPRESSION
 FROM USER_INDEXES i
 INNER JOIN USER_IND_COLUMNS ic ON i.INDEX_NAME = ic.INDEX_NAME
+LEFT JOIN USER_IND_EXPRESSIONS e ON e.INDEX_NAME = ic.INDEX_NAME AND e.COLUMN_POSITION = ic.COLUMN_POSITION
 WHERE i.TABLE_NAME = UPPER('{tableName}')
   AND i.GENERATED = 'N'
 ORDER BY i.INDEX_NAME, ic.COLUMN_POSITION";
         }
 
+        /// <inheritdoc/>
         public override void UpdateTableIndexes(GXTableSchema schema, IEnumerable<IEnumerable<object>> value)
         {
-            UpdateTableIndexesFromRows(schema, value);
+            UpdateTableIndexesFromRows(schema, value.Select(ResolveTimestampColumn));
+        }
+
+        /// <summary>Recovers the timestamp key hidden behind Oracle's UTC index expression.</summary>
+        /// <param name="row">Index metadata including the expression for a function-based key.</param>
+        /// <returns>Metadata with the original timestamp column name for implicit UTC keys.</returns>
+        private static IEnumerable<object> ResolveTimestampColumn(IEnumerable<object> row)
+        {
+            const string prefix = "SYS_EXTRACT_UTC(\"";
+            const string suffix = "\")";
+            var fields = row.ToArray();
+            if (fields.Length >= 6 && fields[2] is string name && name.StartsWith("SYS_NC", StringComparison.Ordinal) &&
+                fields[5] is string expression && expression.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) &&
+                expression.EndsWith(suffix, StringComparison.Ordinal))
+            {
+                fields[2] = expression[prefix.Length..^suffix.Length];
+            }
+            return fields;
         }
 
         /// <inheritdoc />
