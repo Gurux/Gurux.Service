@@ -1,31 +1,36 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
- <PropertyGroup>
-    <RootNamespace>Gurux.Service.Orm.Common</RootNamespace>
-    <AssemblyName>Gurux.Service.Common</AssemblyName>
-    <Company>Gurux Ltd</Company>
-    <Authors>Gurux Ltd</Authors>
-    <Copyright>Copyright (c) 1998-2026 Gurux Ltd. All rights reserved.</Copyright>
-    <PackageProjectUrl>www.gurux.fi/Gurux.Service.Common</PackageProjectUrl>
-    <Description>Gurux.Service.Common class implements Object Relational Mapping (ORM) component for c#. Purpose of Gurux ORM component is give FAST and SIMPLE to use component that you can use to serialize your database data to C# objects.</Description>
-    <Version Condition=" '$(BUILD_BUILDNUMBER)' == '' ">0.0.1-local</Version>
-    <Version Condition=" '$(BUILD_BUILDNUMBER)' != '' ">$(BUILD_BUILDNUMBER)</Version>
-    <PackageRequireLicenseAcceptance>true</PackageRequireLicenseAcceptance>
-    <TargetFrameworks>net10.0;net90</TargetFrameworks>
-     <Nullable>enable</Nullable>
-    <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
-    <RepositoryUrl>https://github.com/gurux/Gurux.Service</RepositoryUrl>
-    <PackageTags>Gurux Service framework.</PackageTags>
-    <PackageId>Gurux.Service.Common</PackageId>
-    <ApplicationIcon>..\gurux_service.ico</ApplicationIcon> 
-    <RuntimeFrameworkVersion>2.1.0</RuntimeFrameworkVersion>
-    <PlatformTarget>AnyCPU</PlatformTarget>
-    <PackageLicenseExpression>GPL-2.0-only</PackageLicenseExpression>
-    <PackageIcon>gurux_service.png</PackageIcon>
-    <IncludeSymbols>true</IncludeSymbols>
-    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
-    <GenerateDocumentationFile>True</GenerateDocumentationFile>
-  </PropertyGroup>
- <ItemGroup>
-    <None Include="..\gurux_service.png" Pack="true" PackagePath="\" />
-  </ItemGroup>
+    <PropertyGroup>
+        <TargetFrameworks>net11.0;net10.0;net9.0</TargetFrameworks>
+        <RootNamespace>Gurux.Service.Orm.Common</RootNamespace>
+        <AssemblyName>Gurux.Service.Common</AssemblyName>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    </PropertyGroup>
+
+    <PropertyGroup>
+        <PackageId>Gurux.Service.Common</PackageId>
+        <Version Condition="'$(BUILD_BUILDNUMBER)' == ''">0.0.1-local</Version>
+        <Version Condition="'$(BUILD_BUILDNUMBER)' != ''">$(BUILD_BUILDNUMBER)</Version>
+        <Company>Gurux Ltd</Company>
+        <Authors>Gurux Ltd</Authors>
+        <Copyright>Copyright (c) 1998-2026 Gurux Ltd. All rights reserved.</Copyright>
+        <Description>Shared mapping attributes, entity interfaces, and database schema models for Gurux.Service ORM. Use these types to define C# entities in libraries without a database provider dependency.</Description>
+        <PackageTags>Gurux;ORM;database;mapping;attributes;schema</PackageTags>
+        <PackageProjectUrl>https://www.gurux.fi/Gurux.Service</PackageProjectUrl>
+        <RepositoryUrl>https://github.com/Gurux/Gurux.Service</RepositoryUrl>
+        <RepositoryType>git</RepositoryType>
+        <PackageLicenseExpression>GPL-2.0-only</PackageLicenseExpression>
+        <PackageRequireLicenseAcceptance>true</PackageRequireLicenseAcceptance>
+        <PackageIcon>gurux_service_common.png</PackageIcon>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+        <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
+        <IncludeSymbols>true</IncludeSymbols>
+        <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <None Include="$(PackageIcon)" Pack="true" PackagePath="/" />
+        <None Include="$(PackageReadmeFile)" Pack="true" PackagePath="/" />
+    </ItemGroup>
 </Project>
