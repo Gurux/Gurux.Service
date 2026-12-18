@@ -170,10 +170,19 @@ namespace Gurux.Service.Orm
                 return typeof(decimal);
             }
 
-            if ((Settings.Type == DatabaseType.MySQL || Settings.Type == DatabaseType.MariaDB) &&
-               string.Equals(type, "datetime", StringComparison.OrdinalIgnoreCase))
+            if (Settings.Type == DatabaseType.MySQL || Settings.Type == DatabaseType.MariaDB)
             {
-                return typeof(DateTime);
+                if (string.Equals(type, "datetime", StringComparison.OrdinalIgnoreCase))
+                {
+                    return typeof(DateTime);
+                }
+                if (string.Equals(type, "tinytext", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(type, "text", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(type, "mediumtext", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(type, "longtext", StringComparison.OrdinalIgnoreCase))
+                {
+                    return typeof(string);
+                }
             }
             if (Settings.Type == DatabaseType.PostgreSQL &&
                 string.Equals(type, "smallint", StringComparison.OrdinalIgnoreCase))
