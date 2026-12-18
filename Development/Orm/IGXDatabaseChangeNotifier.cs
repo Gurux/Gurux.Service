@@ -34,10 +34,10 @@ namespace Gurux.Service.Orm
     public interface IGXDatabaseChangeNotifier
     {
         /// <summary>Raised when a monitored change is detected.</summary>
-        event EventHandler<GXDatabaseChangedEventArgs>? Changed;
+        event Action<object?, GXDatabaseChangedEventArgs>? Changed;
 
         /// <summary>Raised when background change monitoring fails.</summary>
-        event EventHandler<Exception>? Error;
+        event Action<object?, Exception>? Error;
 
         /// <summary>Initializes and starts change monitoring.</summary>
         /// <param name="cancellationToken">Token used to cancel startup.</param>

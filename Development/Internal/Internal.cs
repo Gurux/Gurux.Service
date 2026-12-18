@@ -39,20 +39,6 @@ using System.Runtime.Serialization;
 
 namespace Gurux.Common.Internal
 {
-    /// <summary>
-    /// Property getter delegate.
-    /// </summary>
-    /// <param name="instance">Target.</param>
-    /// <returns>Property value</returns>
-    delegate object? GetHandler(object instance);
-
-    /// <summary>
-    /// Property setter delegate.
-    /// </summary>
-    /// <param name="instance">Target.</param>
-    /// <param name="value">New value.</param>
-    delegate void SetHandler(object instance, object? value);
-
     [Flags]
     enum Attributes : UInt32
     {
@@ -134,7 +120,9 @@ namespace Gurux.Common.Internal
         /// <summary>
         /// Creation time is generated when data is inserted to the database.
         /// </summary>
-        CreationTime = 0x40000
+        CreationTime = 0x40000,
+        /// <summary>The database derives the value on each write.</summary>
+        Computed = 0x80000
     }
 
     [DataContract]
@@ -201,11 +189,11 @@ namespace Gurux.Common.Internal
         /// <summary>
         /// Set method.
         /// </summary>
-        public SetHandler Set = default!;
+        public Action<object, object?> Set = default!;
         /// <summary>
         /// Get Method.
         /// </summary>
-        public GetHandler Get = default!;
+        public Func<object, object?> Get = default!;
 
         public Attributes Attributes;
 
@@ -221,8 +209,8 @@ namespace Gurux.Common.Internal
         /// <summary>
         /// Cache of compiled IL get-delegates keyed by MemberInfo to avoid repeated reflection.
         /// </summary>
-        private static readonly ConcurrentDictionary<MemberInfo, Tuple<GetHandler, SetHandler>> _handlerCache =
-            new ConcurrentDictionary<MemberInfo, Tuple<GetHandler, SetHandler>>();
+        private static readonly ConcurrentDictionary<MemberInfo, Tuple<Func<object, object?>, Action<object, object?>>> _handlerCache =
+            new ConcurrentDictionary<MemberInfo, Tuple<Func<object, object?>, Action<object, object?>>>();
 
         private static readonly ConcurrentDictionary<Type, Func<object>> ClassCache = new();
 
@@ -351,7 +339,7 @@ namespace Gurux.Common.Internal
             }
         }
 
-        internal static GetHandler CreateGetHandler(Type type, PropertyInfo propertyInfo)
+        internal static Func<object, object?> CreateGetHandler(Type type, PropertyInfo propertyInfo)
         {
             MethodInfo getMethodInfo = propertyInfo.GetGetMethod(true)
                 ?? throw new ArgumentException("Property has no getter.", nameof(propertyInfo));
@@ -363,10 +351,10 @@ namespace Gurux.Common.Internal
             BoxIfNeeded(getMethodInfo.ReturnType, getGenerator);
             getGenerator.Emit(OpCodes.Ret);
 
-            return (GetHandler)dynamicGet.CreateDelegate(typeof(GetHandler));
+            return (Func<object, object?>)dynamicGet.CreateDelegate(typeof(Func<object, object?>));
         }
 
-        internal static GetHandler CreateGetHandler(Type type, FieldInfo fieldInfo)
+        internal static Func<object, object?> CreateGetHandler(Type type, FieldInfo fieldInfo)
         {
             DynamicMethod dynamicGet = CreateGetDynamicMethod(type);
             ILGenerator getGenerator = dynamicGet.GetILGenerator();
@@ -376,10 +364,10 @@ namespace Gurux.Common.Internal
             BoxIfNeeded(fieldInfo.FieldType, getGenerator);
             getGenerator.Emit(OpCodes.Ret);
 
-            return (GetHandler)dynamicGet.CreateDelegate(typeof(GetHandler));
+            return (Func<object, object?>)dynamicGet.CreateDelegate(typeof(Func<object, object?>));
         }
 
-        internal static SetHandler CreateSetHandler(Type type, PropertyInfo propertyInfo)
+        internal static Action<object, object?> CreateSetHandler(Type type, PropertyInfo propertyInfo)
         {
             MethodInfo setMethodInfo = propertyInfo.GetSetMethod(true)
                 ?? throw new ArgumentException("Property has no setter.", nameof(propertyInfo));
@@ -391,10 +379,10 @@ namespace Gurux.Common.Internal
             UnboxIfNeeded(setMethodInfo.GetParameters()[0].ParameterType, setGenerator);
             setGenerator.Emit(OpCodes.Call, setMethodInfo);
             setGenerator.Emit(OpCodes.Ret);
-            return (SetHandler)dynamicSet.CreateDelegate(typeof(SetHandler));
+            return (Action<object, object?>)dynamicSet.CreateDelegate(typeof(Action<object, object?>));
         }
 
-        internal static SetHandler CreateSetHandler(Type type, FieldInfo fieldInfo)
+        internal static Action<object, object?> CreateSetHandler(Type type, FieldInfo fieldInfo)
         {
             DynamicMethod dynamicSet = CreateSetDynamicMethod(type);
             ILGenerator setGenerator = dynamicSet.GetILGenerator();
@@ -404,7 +392,7 @@ namespace Gurux.Common.Internal
             UnboxIfNeeded(fieldInfo.FieldType, setGenerator);
             setGenerator.Emit(OpCodes.Stfld, fieldInfo);
             setGenerator.Emit(OpCodes.Ret);
-            return (SetHandler)dynamicSet.CreateDelegate(typeof(SetHandler));
+            return (Action<object, object?>)dynamicSet.CreateDelegate(typeof(Action<object, object?>));
         }
 #endif //!NETSTANDARD2_0 && !NETSTANDARD2_1
 
@@ -438,13 +426,13 @@ namespace Gurux.Common.Internal
         /// </summary>
         /// <param name="type">Class instance where value is get.</param>
         /// <param name="target">Property what is get from the instance.</param>
-        public static Tuple<GetHandler, SetHandler> GetHandlers(Type type, object target)
+        public static Tuple<Func<object, object?>, Action<object, object?>> GetHandlers(Type type, object target)
         {
             if (target is PropertyInfo pi)
             {
 #if !NETSTANDARD2_0 && !NETSTANDARD2_1
-                Tuple<GetHandler, SetHandler> handlers = _handlerCache.GetOrAdd(pi, p =>
-                    new Tuple<GetHandler, SetHandler>(CreateGetHandler(type, pi),
+                Tuple<Func<object, object?>, Action<object, object?>> handlers = _handlerCache.GetOrAdd(pi, p =>
+                    new Tuple<Func<object, object?>, Action<object, object?>>(CreateGetHandler(type, pi),
                         CreateSetHandler(type, pi)));
                 return handlers;
 #else
@@ -454,16 +442,14 @@ namespace Gurux.Common.Internal
             var fi = target as FieldInfo
                 ?? throw new ArgumentException("Target must be a property or field.", nameof(target));
 #if !NETSTANDARD2_0 && !NETSTANDARD2_1
-            Tuple<GetHandler, SetHandler> handlers2 = _handlerCache.GetOrAdd(fi, f =>
-                new Tuple<GetHandler, SetHandler>(CreateGetHandler(type, fi),
+            Tuple<Func<object, object?>, Action<object, object?>> handlers2 = _handlerCache.GetOrAdd(fi, f =>
+                new Tuple<Func<object, object?>, Action<object, object?>>(CreateGetHandler(type, fi),
                 CreateSetHandler(type, fi)));
             return handlers2;
 #else
             return fi.GetValue(instance);
 #endif
         }
-
-        internal delegate void UpdateAttributes(Type type, object[] attributes, GXSerializedItem s);
 
         /// <summary>
         /// Get serialized property and field values.
@@ -472,7 +458,7 @@ namespace Gurux.Common.Internal
         /// <param name="sorted">Are values returned as sorted dictionary.</param>
         /// <param name="attributeUpdater">Updater that is called to get wanted value. Can be null.</param>
         /// <returns>Dictionary of values.</returns>
-        internal static IDictionary<string, GXSerializedItem>? GetValues(Type type, bool sorted, UpdateAttributes attributeUpdater)
+        internal static IDictionary<string, GXSerializedItem>? GetValues(Type type, bool sorted, Action<Type, object[], GXSerializedItem> attributeUpdater)
         {
             GXSerializedItem s;
 

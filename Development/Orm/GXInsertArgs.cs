@@ -386,7 +386,7 @@ namespace Gurux.Service.Orm
                     {
                         object? value;
                         var p = properties != null ? properties[name] : null;
-                        var att = Attributes.AutoIncrement;
+                        var att = Attributes.AutoIncrement | Attributes.Computed;
                         GXSelectArgs? a = it.Key as GXSelectArgs;
                         if (p != null && (p.Attributes & (att)) == 0 &&
                             (p.Relation?.RelationType != RelationType.OneToMany || a != null) &&

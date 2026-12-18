@@ -108,7 +108,7 @@ namespace Gurux.Service.Orm.Model
         /// <summary>
         /// Event handler for column value conversion.
         /// </summary>
-        public event EventHandler<GXColumnValueConvertingEventArgs>? ColumnValueConverting;
+        public event Action<object?, GXColumnValueConvertingEventArgs>? ColumnValueConverting;
 
         /// <summary>
         /// Event handler for executed SQL.
@@ -116,7 +116,7 @@ namespace Gurux.Service.Orm.Model
         /// <remarks>
         /// This can be used for debugging executed SQL statements.
         /// </remarks>
-        public event EventHandler<GXSqlExecutedEventArgs>? OnSqlExecuted;
+        public event Action<object?, GXSqlExecutedEventArgs>? OnSqlExecuted;
 
         /// <summary>
         /// Used database type.
@@ -884,6 +884,32 @@ namespace Gurux.Service.Orm.Model
             }
         }
 
+        /// <summary>Builds a generated column declaration without nullability or default constraints.</summary>
+        /// <param name="item">The property supplying the storage type and SQL expression.</param>
+        /// <returns>The provider-specific fragment following the column name.</returns>
+        /// <exception cref="NotSupportedException">The provider has no generated column mapping.</exception>
+        private string ComputedDefinition(GXSerializedItem item)
+        {
+            var column = GXInternal.GetAttribute<ComputedColumnAttribute>(item.Target)!;
+            string expression = column.Expression;
+            switch (Builder.Settings.Type)
+            {
+                case DatabaseType.MSSQL:
+                    return $"AS ({expression})";
+                case DatabaseType.Oracle:
+                    return $"GENERATED ALWAYS AS ({expression}) VIRTUAL";
+                case DatabaseType.PostgreSQL:
+                    expression = column.PostgreSqlExpression ?? expression;
+                    return $"{Builder.GetDataBaseType(item.Type, item.Target)} GENERATED ALWAYS AS ({expression}) STORED";
+                case DatabaseType.SqLite:
+                case DatabaseType.MySQL:
+                case DatabaseType.MariaDB:
+                    return $"{Builder.GetDataBaseType(item.Type, item.Target)} GENERATED ALWAYS AS ({expression}) VIRTUAL";
+                default:
+                    throw new NotSupportedException(Builder.Settings.Type.ToString());
+            }
+        }
+
         /// <summary>
         /// Create or drop selected table and it's dependencies.
         /// </summary>
@@ -1033,6 +1059,12 @@ namespace Gurux.Service.Orm.Model
                         sb.Append(tableName);
                         sb.Append(" ADD ");
                         sb.Append(Builder.Settings.EscapeIdentifier(null, it.Key));
+                        if ((it.Value.Attributes & Attributes.Computed) != 0)
+                        {
+                            sb.Append(' ').Append(ComputedDefinition(it.Value));
+                            ExecuteNonQuery(this, Connection, transaction, OnSqlExecuted, sb.ToString());
+                            continue;
+                        }
                         sb.Append(" ");
                         if (it.Value.Relation != null &&
                             it.Value.Relation.RelationType == RelationType.OneToOne)
@@ -1064,7 +1096,8 @@ namespace Gurux.Service.Orm.Model
                 //Change columns whose database type no longer matches the model.
                 foreach (var it in GXSqlBuilder.GetProperties(type))
                 {
-                    if (!cols.Contains(it.Key, StringComparer.OrdinalIgnoreCase) ||
+                    if ((it.Value.Attributes & Attributes.Computed) != 0 ||
+                        !cols.Contains(it.Key, StringComparer.OrdinalIgnoreCase) ||
                         (it.Value.Relation != null &&
                         it.Value.Relation.ForeignTable != type &&
                         (it.Value.Relation.RelationType == RelationType.OneToMany ||
@@ -1218,6 +1251,11 @@ namespace Gurux.Service.Orm.Model
                 if (!columns.Contains(item.Key, StringComparer.OrdinalIgnoreCase))
                 {
                     changes.Add("Missing column: " + item.Key);
+                    continue;
+                }
+                if ((item.Value.Attributes & Attributes.Computed) != 0)
+                {
+                    // SQL Server and Oracle infer the storage type from the expression.
                     continue;
                 }
                 Type expected = GetColumnDataType(type, item.Value);
@@ -1524,46 +1562,25 @@ namespace Gurux.Service.Orm.Model
                     }
                 }
             }
-            if (Builder.Settings.Type != DatabaseType.Oracle)
+            foreach (var coll in type.GetCustomAttributes(typeof(IndexCollectionAttribute), false).Cast<IndexCollectionAttribute>())
             {
-                foreach (var coll in type.GetCustomAttributes(typeof(IndexCollectionAttribute), false).Cast<IndexCollectionAttribute>())
+                bool first = true;
+                sb.Length = 0;
+                sb.Append("CREATE ");
+                if (coll.Unique)
                 {
-                    bool first = true;
-                    sb.Length = 0;
-                    sb.Append("CREATE ");
-                    if (coll.Unique)
-                    {
-                        sb.Append("UNIQUE ");
-                    }
-                    if (coll.Clustered &&
-                        (Builder.Settings.Type == DatabaseType.MSSQL))
-                    {
-                        //Create clustered index for MSSQL or MySQL.
-                        sb.Append("CLUSTERED ");
-                    }
-                    sb.Append("INDEX ");
-                    name = coll.Name;
-                    if (string.IsNullOrEmpty(name))
-                    {
-                        foreach (string it2 in coll.Columns)
-                        {
-                            if (first)
-                            {
-                                first = false;
-                            }
-                            else
-                            {
-                                name += "_";
-                            }
-                            name += it2;
-                        }
-                    }
-                    name = GetIndexName(tableName, name);
-                    sb.Append(name);
-                    sb.Append(" ON ");
-                    sb.Append(Builder.GetTableName(type, true));
-                    sb.Append(" (");
-                    first = true;
+                    sb.Append("UNIQUE ");
+                }
+                if (coll.Clustered &&
+                    (Builder.Settings.Type == DatabaseType.MSSQL))
+                {
+                    //Create clustered index for MSSQL or MySQL.
+                    sb.Append("CLUSTERED ");
+                }
+                sb.Append("INDEX ");
+                name = coll.Name;
+                if (string.IsNullOrEmpty(name))
+                {
                     foreach (string it2 in coll.Columns)
                     {
                         if (first)
@@ -1572,27 +1589,45 @@ namespace Gurux.Service.Orm.Model
                         }
                         else
                         {
-                            sb.Append(", ");
+                            name += "_";
                         }
-                        name = null;
-                        //Find correct name.
-                        foreach (var it3 in list)
+                        name += it2;
+                    }
+                }
+                name = GetIndexName(tableName, name);
+                sb.Append(name);
+                sb.Append(" ON ");
+                sb.Append(Builder.GetTableName(type, true));
+                sb.Append(" (");
+                first = true;
+                foreach (string it2 in coll.Columns)
+                {
+                    if (first)
+                    {
+                        first = false;
+                    }
+                    else
+                    {
+                        sb.Append(", ");
+                    }
+                    name = null;
+                    //Find correct name.
+                    foreach (var it3 in list)
+                    {
+                        if (((PropertyInfo)it3.Value.Target).Name == it2)
                         {
-                            if (((PropertyInfo)it3.Value.Target).Name == it2)
-                            {
-                                name = GXDbHelpers.ConvertToString(Builder.Settings, TargetType.Column, null, it3.Key, null);
-                                sb.Append(name);
-                                break;
-                            }
-                        }
-                        if (name == null)
-                        {
-                            throw new Exception("Unknown index name: " + it2);
+                            name = GXDbHelpers.ConvertToString(Builder.Settings, TargetType.Column, null, Builder.Settings.UpperCase ? it3.Key.ToUpperInvariant() : it3.Key, null);
+                            sb.Append(name);
+                            break;
                         }
                     }
-                    sb.Append(")");
-                    tableItem.Queries.Add(sb.ToString());
+                    if (name == null)
+                    {
+                        throw new Exception("Unknown index name: " + it2);
+                    }
                 }
+                sb.Append(")");
+                tableItem.Queries.Add(sb.ToString());
             }
         }
 
@@ -1799,6 +1834,11 @@ namespace Gurux.Service.Orm.Model
                             }
                             sb.Append(GXDbHelpers.ConvertToString(Builder.Settings, TargetType.Column, null, name, null));
                             sb.Append(" ");
+                            if ((it.Value.Attributes & Attributes.Computed) != 0)
+                            {
+                                sb.Append(ComputedDefinition(it.Value));
+                                continue;
+                            }
                             if (!((it.Value.Attributes & (Attributes.AutoIncrement)) != 0 &&
                                 (Builder.Settings.Type == DatabaseType.SqLite)))
                             {
@@ -2389,7 +2429,7 @@ namespace Gurux.Service.Orm.Model
             object sender,
             IDbConnection connection,
             IDbTransaction? transaction,
-            EventHandler<GXSqlExecutedEventArgs>? sql,
+            Action<object?, GXSqlExecutedEventArgs>? sql,
             string query)
         {
             int count = 0;

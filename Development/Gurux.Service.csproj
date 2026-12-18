@@ -1,61 +1,55 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
     <PropertyGroup>
+        <TargetFrameworks>net11.0;net10.0;net9.0</TargetFrameworks>
         <RootNamespace>Gurux.Service</RootNamespace>
         <AssemblyName>Gurux.Service</AssemblyName>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    </PropertyGroup>
+
+    <PropertyGroup>
+        <PackageId>Gurux.Service</PackageId>
+        <Version Condition="'$(BUILD_BUILDNUMBER)' == ''">0.0.1-local</Version>
+        <Version Condition="'$(BUILD_BUILDNUMBER)' != ''">$(BUILD_BUILDNUMBER)</Version>
         <Company>Gurux Ltd</Company>
         <Authors>Gurux Ltd</Authors>
         <Copyright>Copyright (c) 1998-2026 Gurux Ltd. All rights reserved.</Copyright>
-        <PackageReadmeFile>README.md</PackageReadmeFile>
+        <Description>Gurux.Service is an object-relational mapper (ORM) for C#. Map classes to database tables, build SQL queries with lambda expressions, and manage database schemas across multiple database engines.</Description>
+        <PackageTags>Gurux;ORM;database;SQL;mapping;schema;ODBC</PackageTags>
         <PackageProjectUrl>https://www.gurux.fi/Gurux.Service</PackageProjectUrl>
-        <Description>Gurux.Service class implements Object Relational Mapping (ORM) component for c#. Purpose of Gurux ORM component is give FAST and SIMPLE to use component that you can use to serialize your database data to C# objects.</Description>
-        <Version Condition=" '$(BUILD_BUILDNUMBER)' == '' ">0.0.1-local</Version>
-        <Version Condition=" '$(BUILD_BUILDNUMBER)' != '' ">$(BUILD_BUILDNUMBER)</Version>
-        <PackageRequireLicenseAcceptance>true</PackageRequireLicenseAcceptance>
-        <TargetFrameworks>net11.0;net10.0;net9.0</TargetFrameworks>
-        <Nullable>enable</Nullable>
-        <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
-        <RepositoryUrl>https://github.com/gurux/Gurux.Service</RepositoryUrl>
-        <PackageTags>Gurux Service framework.</PackageTags>
-        <PackageId>Gurux.Service</PackageId>
-        <ApplicationIcon>..\gurux_service.ico</ApplicationIcon>
-        <PlatformTarget>AnyCPU</PlatformTarget>
+        <RepositoryUrl>https://github.com/Gurux/Gurux.Service</RepositoryUrl>
+        <RepositoryType>git</RepositoryType>
         <PackageLicenseExpression>GPL-2.0-only</PackageLicenseExpression>
+        <PackageRequireLicenseAcceptance>true</PackageRequireLicenseAcceptance>
         <PackageIcon>gurux_service.png</PackageIcon>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+        <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
         <IncludeSymbols>true</IncludeSymbols>
         <SymbolPackageFormat>snupkg</SymbolPackageFormat>
-        <GenerateDocumentationFile>True</GenerateDocumentationFile>
     </PropertyGroup>
+
     <ItemGroup>
-        <PackageReference Include="Gurux.Service.Common" Version="3.0.2611.501" />
+        <PackageReference Include="Gurux.Service.Common" Version="3.0.2612.1801" />
+        <PackageReference Include="System.Data.SqlClient" Version="4.9.1" />
+        <!-- Keep framework-specific ODBC versions out of NuGet Update All. -->
+        <PackageReference Include="System.Data.Odbc" Version="10.0.14" IsImplicitlyDefined="true"
+                          Condition="'$(TargetFramework)' == 'net9.0'" />
+        <PackageReference Include="System.Data.Odbc" Version="11.0.1" IsImplicitlyDefined="true"
+                          Condition="'$(TargetFramework)' == 'net10.0' Or '$(TargetFramework)' == 'net11.0'" />
     </ItemGroup>
 
-    <!-- ASP.NET versions are managed per target framework. Exclude them from NuGet
-         Update All, which otherwise attempts to apply the .NET 11 version to .NET 10.
-         Update these explicit versions here when upgrading each target framework. -->
-    <ItemGroup Condition="'$(TargetFramework)' == 'net11.0'">
-        <PackageReference Include="System.Data.Odbc" Version="11.0.1" IsImplicitlyDefined="true" />
-        <PackageReference Include="System.Data.SqlClient" Version="4.9.1" />
-    </ItemGroup>
-    <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
-        <PackageReference Include="System.Data.Odbc" Version="11.0.1" IsImplicitlyDefined="true"/>
-        <PackageReference Include="System.Data.SqlClient" Version="4.9.1" />
-    </ItemGroup>
-    <ItemGroup Condition="'$(TargetFramework)' == 'net9.0'">
-        <PackageReference Include="System.Data.Odbc" Version="10.0.14" IsImplicitlyDefined="true"/>
-        <PackageReference Include="System.Data.SqlClient" Version="4.9.1" />
-    </ItemGroup>
     <ItemGroup>
-        <None Include="..\gurux_service.png" Pack="true" PackagePath="\" />
-        <None Include="..\README.md" Link="README.md" Pack="true" PackagePath="\" />
+        <None Include="$(PackageIcon)" Pack="true" PackagePath="/" />
+        <None Include="../$(PackageReadmeFile)" Link="$(PackageReadmeFile)" Pack="true" PackagePath="/" />
     </ItemGroup>
+
     <ItemGroup>
         <Compile Update="Properties\Resources.Designer.cs">
-            <DesignTime>True</DesignTime>
-            <AutoGen>True</AutoGen>
+            <DesignTime>true</DesignTime>
+            <AutoGen>true</AutoGen>
             <DependentUpon>Resources.resx</DependentUpon>
         </Compile>
-    </ItemGroup>
-    <ItemGroup>
         <EmbeddedResource Update="Properties\Resources.resx">
             <Generator>ResXFileCodeGenerator</Generator>
             <LastGenOutput>Resources.Designer.cs</LastGenOutput>

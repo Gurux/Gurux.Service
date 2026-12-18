@@ -44,10 +44,10 @@ namespace Gurux.Service.Orm
         private readonly IGXDatabaseChangeNotifier _notifier;
 
         /// <inheritdoc/>
-        public event EventHandler<GXDatabaseChangedEventArgs>? Changed;
+        public event Action<object?, GXDatabaseChangedEventArgs>? Changed;
 
         /// <summary>Raised when background change monitoring fails.</summary>
-        public event EventHandler<Exception>? Error;
+        public event Action<object?, Exception>? Error;
 
         /// <summary>
         /// Constructor.

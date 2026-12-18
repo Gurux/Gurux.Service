@@ -100,7 +100,7 @@ namespace Gurux.Service.Orm
         }
 
         /// <summary>Subscribers to schema rename notifications.</summary>
-        private RenameEventHandler? _rename;
+        private Action<object, string, string>? _rename;
 
         /// <summary>
         /// Used database.
@@ -157,14 +157,14 @@ namespace Gurux.Service.Orm
         /// <remarks>
         /// This can be used for debugging executed SQLs.
         /// </remarks>
-        public event EventHandler<GXSqlExecutedEventArgs>? OnSqlExecuted;
+        public event Action<object?, GXSqlExecutedEventArgs>? OnSqlExecuted;
 
         /// <summary>
-        /// Event handler for column or table update.
+        /// Receives the target, old name and new name when a column or table is renamed.
         /// </summary>
         /// <remarks>
         /// </remarks>
-        public event RenameEventHandler OnRename
+        public event Action<object, string, string> OnRename
         {
             add
             {

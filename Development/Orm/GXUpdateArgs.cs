@@ -90,7 +90,7 @@ namespace Gurux.Service.Orm
                 {
                     var p = property.Value;
                     if (excluded.Contains(property.Key) ||
-                        (p.Attributes & (Attributes.PrimaryKey | Attributes.AutoIncrement | Attributes.NewGuid)) != 0)
+                        (p.Attributes & (Attributes.PrimaryKey | Attributes.AutoIncrement | Attributes.NewGuid | Attributes.Computed)) != 0)
                     {
                         continue;
                     }
@@ -276,7 +276,7 @@ namespace Gurux.Service.Orm
                         object? value;
                         var p = properties[name];
                         //Primary key is not updated.
-                        if ((p.Attributes & (Attributes.PrimaryKey | Attributes.AutoIncrement | Attributes.NewGuid)) == 0 &&
+                        if ((p.Attributes & (Attributes.PrimaryKey | Attributes.AutoIncrement | Attributes.NewGuid | Attributes.Computed)) == 0 &&
                             p.Relation?.RelationType != RelationType.OneToMany &&
                             p.Relation?.RelationType != RelationType.ManyToMany &&
                             excluded!.Contains(name) != true)

@@ -95,7 +95,7 @@ ORDER BY id, seq";
         {
             tableName = tableName.Replace("'", "''");
             columnName = columnName.Replace("'", "''");
-            return $"SELECT cid + 1 FROM pragma_table_info('{tableName}') WHERE name = '{columnName}'";
+            return $"SELECT cid + 1 FROM pragma_table_xinfo('{tableName}') WHERE name = '{columnName}'";
 
         }
 
@@ -175,7 +175,7 @@ ORDER BY id, seq";
         /// <inheritdoc />
         public override string GetColumnNullableQuery(string schema, string tableName, string columnName)
         {
-            return $"SELECT CASE WHEN \"notnull\" = 0 THEN 1 ELSE 0 END FROM pragma_table_info('{tableName}') WHERE name = '{columnName}'";
+            return $"SELECT CASE WHEN \"notnull\" = 0 THEN 1 ELSE 0 END FROM pragma_table_xinfo('{tableName}') WHERE name = '{columnName}'";
         }
 
         /// <inheritdoc />
@@ -193,7 +193,7 @@ ORDER BY id, seq";
         /// <inheritdoc />
         public override string GetPrimaryKeyQuery(string schema, string tableName, string columnName)
         {
-            return $"SELECT COUNT(*) FROM pragma_table_info('{tableName}') WHERE name = '{columnName}' AND pk > 0";
+            return $"SELECT COUNT(*) FROM pragma_table_xinfo('{tableName}') WHERE name = '{columnName}' AND pk > 0";
         }
 
         /// <inheritdoc />
@@ -213,7 +213,7 @@ ORDER BY id, seq";
         {
             return $@"SELECT CASE WHEN EXISTS (
     SELECT 1
-    FROM pragma_table_info('{tableName}')
+    FROM pragma_table_xinfo('{tableName}')
     WHERE name = '{columnName}'
       AND UPPER(type) = 'INTEGER'
       AND pk > 0
@@ -224,7 +224,7 @@ ORDER BY id, seq";
         /// <inheritdoc />
         public override string GetColumnDefaultValueQuery(string schema, string tableName, string columnName)
         {
-            return $"SELECT dflt_value FROM pragma_table_info('{tableName}') WHERE name = '{columnName}'";
+            return $"SELECT dflt_value FROM pragma_table_xinfo('{tableName}') WHERE name = '{columnName}'";
         }
 
         /// <inheritdoc />
@@ -269,14 +269,14 @@ ORDER BY id, seq";
         /// <inheritdoc />
         public override string GetColumnTypeQuery(string schema, string tableName, string columnName)
         {
-            return $"SELECT type FROM pragma_table_info('{tableName}') WHERE name = '{columnName}'";
+            return $"SELECT type FROM pragma_table_xinfo('{tableName}') WHERE name = '{columnName}'";
         }
 
         /// <inheritdoc />
         public override string GetColumnsQuery(string schema, string name, out int index)
         {
             index = 1;
-            return string.Format("PRAGMA table_info('{0}')", name);
+            return string.Format("PRAGMA table_xinfo('{0}')", name);
         }
 
         /// <inheritdoc />

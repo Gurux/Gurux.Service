@@ -81,10 +81,10 @@ namespace Gurux.Service.Orm.Enums
         }
 
         /// <inheritdoc/>
-        public event EventHandler<GXDatabaseChangedEventArgs>? Changed;
+        public event Action<object?, GXDatabaseChangedEventArgs>? Changed;
 
         /// <inheritdoc/>
-        public event EventHandler<Exception>? Error;
+        public event Action<object?, Exception>? Error;
 
         /// <inheritdoc/>
         public bool IsRunning =>

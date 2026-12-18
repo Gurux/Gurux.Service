@@ -524,7 +524,7 @@ namespace Gurux.Service.Orm
         internal string[] GetTables(object sender,
             DbConnection connection,
             IDbTransaction? transaction,
-            EventHandler<GXSqlExecutedEventArgs>? eventHandler,
+            Action<object?, GXSqlExecutedEventArgs>? eventHandler,
             string databaseName)
         {
             string query = Settings.GetTablesQuery(databaseName);
@@ -942,6 +942,10 @@ namespace Gurux.Service.Orm
                         value |= (int)Attributes.Index;
                     }
                     //Is property auto indexed value.
+                    else if (att is ComputedColumnAttribute)
+                    {
+                        value |= (int)Attributes.Computed;
+                    }
                     else if (att is AutoIncrementAttribute)
                     {
                         value |= (int)Attributes.AutoIncrement;
@@ -1153,7 +1157,7 @@ namespace Gurux.Service.Orm
         internal string[] GetDatabases(object sender,
             IDbConnection connection,
             IDbTransaction? transaction,
-            EventHandler<GXSqlExecutedEventArgs>? eventHandler)
+            Action<object?, GXSqlExecutedEventArgs>? eventHandler)
         {
             int index = 0;
             string query = Settings.GetDatabasesQuery(out index);
@@ -1162,7 +1166,7 @@ namespace Gurux.Service.Orm
         }
 
         private static void NotifyEvent(object sender,
-            EventHandler<GXSqlExecutedEventArgs>? eventHandler,
+            Action<object?, GXSqlExecutedEventArgs>? eventHandler,
              string query,
              TimeSpan elapsed)
         {
@@ -1182,7 +1186,7 @@ namespace Gurux.Service.Orm
            object sender,
            IDbConnection connection,
            IDbTransaction? transaction,
-           EventHandler<GXSqlExecutedEventArgs>? eventHandler,
+           Action<object?, GXSqlExecutedEventArgs>? eventHandler,
            string query,
            int index,
            int commandTimeout,
@@ -1399,7 +1403,7 @@ namespace Gurux.Service.Orm
         internal string[] GetTables(object sender,
             IDbConnection connection,
             IDbTransaction transaction,
-            EventHandler<GXSqlExecutedEventArgs>? eventHandler,
+            Action<object?, GXSqlExecutedEventArgs>? eventHandler,
             string databaseName)
         {
             string query = Settings.GetTablesQuery(databaseName);
@@ -1425,7 +1429,7 @@ namespace Gurux.Service.Orm
             string columnName,
             IDbConnection connection,
             IDbTransaction? transaction,
-            EventHandler<GXSqlExecutedEventArgs>? eventHandler,
+            Action<object?, GXSqlExecutedEventArgs>? eventHandler,
             out int len,
             out string databaseType)
         {
@@ -1541,7 +1545,7 @@ namespace Gurux.Service.Orm
             string tableName,
             IDbConnection connection,
             IDbTransaction? transaction,
-            EventHandler<GXSqlExecutedEventArgs>? eventHandler)
+            Action<object?, GXSqlExecutedEventArgs>? eventHandler)
         {
             int index = 0;
             string query = Settings.GetColumnsQuery(connection.Database,
