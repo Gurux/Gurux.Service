@@ -197,21 +197,27 @@ namespace Gurux.Service_Simple_Unit_Test
     {
         static public TestClass CreateTestClass(int index)
         {
-            TestClass item = new TestClass();
-            item.Guid = Guid.NewGuid();
-            item.Time = DateTime.Now;
-            item.Text2 = "Gurux" + index.ToString();
-            item.Text3 = "[]{]:\"\"";
-            item.Text4 = "\"Gurux\"";
-            item.FloatTest = 1.1F;
-            item.DoubleTest = 2.2;
-            item.Items = new TestItem[2];
-            item.Items[0] = new TestItem();
-            item.Items[0].Name = "Item1";
-            item.Items[0].Address = "Gurux01";
-            item.Items[1] = new TestItem();
-            item.Items[1].Name = "Item2";
-            item.Items[1].Address = "Gurux02";
+            TestClass item = new()
+            {
+                Guid = Guid.NewGuid(),
+                Time = DateTime.Now,
+                Text2 = "Gurux" + index.ToString(),
+                Text3 = "[]{]:\"\"",
+                Text4 = "\"Gurux\"",
+                FloatTest = 1.1F,
+                DoubleTest = 2.2,
+                Items = new TestItem[2]
+            };
+            item.Items[0] = new TestItem
+            {
+                Name = "Item1",
+                Address = "Gurux01"
+            };
+            item.Items[1] = new TestItem
+            {
+                Name = "Item2",
+                Address = "Gurux02"
+            };
             item.Span = new TimeSpan(1, 2, 3);
             item.Object = 123;
             return item;
@@ -230,7 +236,8 @@ namespace Gurux.Service_Simple_Unit_Test
             Assert.AreEqual(expected.Span, Span);
             if (Items != null)
             {
-                Assert.AreEqual(expected.Items!.Length, Items.Length);
+                Assert.IsNotNull(expected.Items);
+                Assert.HasCount(expected.Items.Length, Items);
                 Assert.AreEqual(expected.Items[0].Address, Items[0].Address);
                 Assert.AreEqual(expected.Items[0].Name, Items[0].Name);
                 Assert.AreEqual(expected.Items[1].Address, Items[1].Address);
@@ -238,7 +245,7 @@ namespace Gurux.Service_Simple_Unit_Test
             }
             else
             {
-                Assert.AreEqual(expected.Items, Items);
+                Assert.IsNull(expected.Items);
             }
         }
 
@@ -312,8 +319,8 @@ namespace Gurux.Service_Simple_Unit_Test
 
         public Supplier()
         {
-            Items = new List<Product>();
-            NewProducts = new List<Product2>();
+            Items = [];
+            NewProducts = [];
         }
     }
 
